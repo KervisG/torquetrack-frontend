@@ -108,6 +108,11 @@ export type AdminOrder = {
   // Código de `SHIPPING_METHODS`, o vacío si el método vino del checkout.
   shippingMethodCode: string
   vehicle: { vin: string; year: string; make: string; model: string; engine: string }
+  // Dirección con la que se calculó el impuesto. Un pedido del checkout no la
+  // trae: la dirección está en `customer`.
+  shippingAddress: { address1: string; city: string; state: string; zip: string }
+  // `manual` cuando el staff fijó el impuesto a mano en la cotización.
+  taxSource: string
   quoteNumber: string
   payments: OrderPayment[]
   refunds: OrderRefund[]
@@ -135,6 +140,18 @@ export function canFulfill(order: AdminOrder): boolean {
     CHARGED_PAYMENT_STATUSES.includes(order.paymentStatus) &&
     order.paymentStatus !== 'REFUNDED' &&
     !CLOSED_ORDER_STATUSES.includes(order.status)
+  )
+}
+
+// Misma regla que `edit_admin_order`: sin cobrar, sin despachar y abierto o
+// esperando el pago. El backend la vuelve a aplicar.
+const EDITABLE_ORDER_STATUSES = ['OPEN', 'PENDING_PAYMENT']
+
+export function canEditOrder(order: AdminOrder): boolean {
+  return (
+    order.paymentStatus === 'UNPAID' &&
+    EDITABLE_ORDER_STATUSES.includes(order.status) &&
+    order.fulfillmentStatus === 'UNFULFILLED'
   )
 }
 

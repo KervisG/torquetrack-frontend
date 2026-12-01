@@ -2,6 +2,7 @@ import type { LineItem } from '@/components/line-items-table'
 import type { DocumentTotals } from '@/features/account/portal/types'
 import { apiRequest } from '@/lib/api-client'
 import { toFulfillmentStatus, type Carrier } from '@/lib/fulfillment'
+import type { AdminOrderEditValues } from '@/lib/validators/admin-order'
 
 import {
   shippingMethodLabel,
@@ -25,6 +26,8 @@ type RawOrder = {
   totals?: DocumentTotals
   shipping?: unknown
   vehicle?: RawRecord
+  shippingAddress?: RawRecord | null
+  taxSource?: string
   quoteNumber?: string
   payments?: Array<{
     id: string
@@ -131,6 +134,13 @@ function toOrder(row: RawOrder): AdminOrder {
       model: text(vehicle.model),
       engine: text(vehicle.engine),
     },
+    shippingAddress: {
+      address1: text(row.shippingAddress?.address1),
+      city: text(row.shippingAddress?.city),
+      state: text(row.shippingAddress?.state),
+      zip: text(row.shippingAddress?.zip),
+    },
+    taxSource: text(row.taxSource),
     quoteNumber: text(row.quoteNumber),
     payments: (row.payments ?? []).map((payment) => ({
       ...payment,
@@ -166,6 +176,24 @@ export function updateShippingMethod(
   return apiRequest(`/admin/orders/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     body: JSON.stringify({ shippingMethod }),
+  })
+}
+
+// El backend reprecia las líneas, recalcula el impuesto y cancela los links
+// de pago abiertos: un `PENDING_PAYMENT` vuelve a `OPEN`.
+export function editOrderContents(
+  id: string,
+  values: AdminOrderEditValues,
+): Promise<{ ok: true; status: string; totals: DocumentTotals }> {
+  const { address2, ...shippingAddress } = values.shippingAddress
+  return apiRequest(`/admin/orders/${encodeURIComponent(id)}/contents`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      customer: { ...values.customer, ...shippingAddress, address2 },
+      vehicle: values.vehicle,
+      items: values.items,
+      shippingAddress,
+    }),
   })
 }
 

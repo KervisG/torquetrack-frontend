@@ -15,6 +15,7 @@ import { formatMoney } from '@/lib/money'
 import { listOrders } from '../api'
 import { CustomerDetails } from '../components/customer-details'
 import { FulfillmentPanel } from '../components/fulfillment-panel'
+import { EditOrderButton } from '../components/order-editor-dialog'
 import { OrderNotesPanel } from '../components/order-notes-panel'
 import { OrderStatusForm } from '../components/order-status-form'
 import { OrderWizard } from '../components/order-wizard'
@@ -25,6 +26,7 @@ import { adminOrderKeys } from '../query-keys'
 import {
   CHARGED_PAYMENT_STATUSES,
   REFUNDABLE_PAYMENT_STATUSES,
+  canEditOrder,
   orderCustomerLabel,
   type AdminOrder,
   type OrderPayment,
@@ -112,6 +114,11 @@ export function OrderDetailPage() {
             label: 'Review',
             content: (
               <div className="space-y-4">
+                {canChangeStatus && canEditOrder(order) ? (
+                  <div className="flex justify-end">
+                    <EditOrderButton order={order} />
+                  </div>
+                ) : null}
                 <div className="grid items-start gap-4 md:grid-cols-2">
                   <Section title="Customer">
                     <CustomerDetails customer={order.customer} />
