@@ -54,7 +54,8 @@ export function QuoteDetailPage() {
     queryFn: listQuotes,
     enabled: allowed,
   })
-  const quote = quotes.data?.find((row) => row.id === id)
+  // También acepta el número (`Q10005`): la orden solo guarda el de su cotización.
+  const quote = quotes.data?.find((row) => row.id === id || row.number === id)
   // "Edit quote" abre el formulario completo en la misma hoja; los lápices
   // cambian un dato a la vez sin salir de la vista.
   const [editing, setEditing] = useState(false)

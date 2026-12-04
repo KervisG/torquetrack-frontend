@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 
 import { FormError } from '@/components/form-error'
 import { LineItemsTable } from '@/components/line-items-table'
@@ -21,6 +21,7 @@ import { OrderStatusForm } from '../components/order-status-form'
 import { OrderWizard } from '../components/order-wizard'
 import { PaymentActions } from '../components/payment-actions'
 import { RefundForm } from '../components/refund-form'
+import { SendQuoteButton } from '../components/send-quote-button'
 import { ShippingMethodField } from '../components/shipping-method-field'
 import { adminOrderKeys } from '../query-keys'
 import {
@@ -90,6 +91,11 @@ export function OrderDetailPage() {
       <PageHeader
         title={`Order ${order.number}`}
         back={back}
+        actions={
+          order.quoteNumber && can('quotes.send') ? (
+            <SendQuoteButton quoteNumber={order.quoteNumber} />
+          ) : undefined
+        }
         meta={
           <>
             <Badge variant="outline">{order.status}</Badge>
@@ -103,7 +109,21 @@ export function OrderDetailPage() {
             {orderCustomerLabel(order.customer)}
             {' · Placed '}
             {formatDate(order.createdAt)}
-            {order.quoteNumber ? ` · From quote ${order.quoteNumber}` : ''}
+            {order.quoteNumber ? (
+              <>
+                {' · From quote '}
+                {can('quotes.view') ? (
+                  <Link
+                    to={`/admin/quotes/${encodeURIComponent(order.quoteNumber)}`}
+                    className="font-medium underline underline-offset-4"
+                  >
+                    {order.quoteNumber}
+                  </Link>
+                ) : (
+                  order.quoteNumber
+                )}
+              </>
+            ) : null}
           </>
         }
       />
