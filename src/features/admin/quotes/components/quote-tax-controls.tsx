@@ -80,6 +80,8 @@ export function QuoteTaxControls({
       form.setValue('taxOverride.enabled', false, { shouldDirty: true })
       setEstimate({ tax: result.tax, source: result.source })
     } catch (caught) {
+      // Sin esto quedaba a la vista la estimación anterior junto al error.
+      setEstimate(null)
       setError(caught)
     } finally {
       setPending(false)
