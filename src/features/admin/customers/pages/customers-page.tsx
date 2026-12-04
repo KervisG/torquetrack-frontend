@@ -17,6 +17,7 @@ import { useAdminPermissions } from '@/features/admin/auth/hooks/use-admin-permi
 import { deleteCustomer, listCustomers, sendPortalInvite } from '../api'
 import { CreateCustomerDialog } from '../components/create-customer-form'
 import { CustomersTable } from '../components/customers-table'
+import { matchesCustomerSearch } from '../match-customer'
 import { adminCustomerKeys } from '../query-keys'
 import { TAX_STATUSES, type AdminCustomer } from '../types'
 
@@ -28,11 +29,7 @@ const TAX_FILTERS = [
 // La API no filtra: el listado completo se filtra en el cliente.
 function matches(customer: AdminCustomer, search: string, taxStatus: string): boolean {
   if (taxStatus !== 'ALL' && customer.taxStatus !== taxStatus) return false
-  const needle = search.trim().toLowerCase()
-  if (!needle) return true
-  return [customer.name, customer.company, customer.email, customer.phone]
-    .filter(Boolean)
-    .some((value) => String(value).toLowerCase().includes(needle))
+  return matchesCustomerSearch(customer, search)
 }
 
 export function CustomersPage() {
@@ -118,7 +115,7 @@ export function CustomersPage() {
             <FormField
               id="customer-search"
               label="Search customers"
-              placeholder="Name, company, email or phone"
+              placeholder="Name, company, email, phone or customer #"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />

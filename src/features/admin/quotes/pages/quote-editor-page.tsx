@@ -77,6 +77,7 @@ export function QuoteEditorPage() {
         canOverrideTax={canOverrideTax}
         savedTax={existing ? savedQuoteTax(existing) : undefined}
         canSearchCatalog={can('products.view')}
+        canSearchCustomers={can('customers.view')}
         submitting={save.isPending}
         error={save.error}
         onSubmit={(values) => save.mutate(values)}

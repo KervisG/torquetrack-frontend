@@ -88,6 +88,7 @@ export function QuoteEditorDialog({ open, onOpenChange }: QuoteEditorDialogProps
               layout={layout}
               defaultValues={newQuote}
               canSearchCatalog={can('products.view')}
+              canSearchCustomers={can('customers.view')}
               canOverrideTax={can('tax_exemptions.review')}
               submitting={save.isPending}
               error={save.error}

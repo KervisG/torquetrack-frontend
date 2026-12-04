@@ -9,6 +9,8 @@ export const TAX_STATUSES = [
 
 export type AdminCustomer = {
   id: string
+  // Número legible (`C10001`) para buscarlo; vacío si el backend aún no lo asignó.
+  number: string
   email: string | null
   name: string
   company: string

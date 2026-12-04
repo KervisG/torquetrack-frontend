@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 // expandido, con el tax ID enmascarado.
 type CustomerApiRow = {
   id: string
+  number?: string
   email: string | null
   name?: string
   company?: string

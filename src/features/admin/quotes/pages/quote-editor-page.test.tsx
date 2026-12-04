@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import { authenticatedSession, sessionUser } from '@/test/admin-handlers'
-import { customersBackend } from '@/test/admin-customers-handlers'
+import { customerRow, customersBackend } from '@/test/admin-customers-handlers'
 import { quoteRow, quotesBackend } from '@/test/admin-quotes-handlers'
 import { server } from '@/test/msw-server'
 import { renderApp } from '@/test/render-app'
@@ -88,6 +88,53 @@ describe('QuoteEditorPage', () => {
     // El impuesto lo recalcula el backend: sin override el editor no lo manda.
     expect(saved?.body).not.toHaveProperty('tax')
     expect(saved?.body).not.toHaveProperty('taxOverride')
+  })
+
+  it('picks a saved customer by name ignoring accents and links it to the quote', async () => {
+    const quotes = quotesBackend([])
+    const customers = customersBackend([
+      customerRow({ id: 'C_CESAR', number: 'C10007', name: 'César García', email: 'cesar@example.com',
+        company: 'CG Diesel', phone: '555-0199', address1: '9 Port Rd', city: 'Miami', state: 'FL',
+        zip: '33101' }),
+      customerRow({ id: 'C_OTHER', number: 'C10008', name: 'Ana Ruiz', email: 'ana@example.com' }),
+    ])
+    server.use(authenticatedSession(), ...quotes.handlers, ...customers.handlers)
+    renderApp('/admin/quotes/new')
+
+    const user = userEvent.setup()
+    const form = within(await screen.findByLabelText('Quote', { selector: 'form' }))
+    await user.type(form.getByLabelText('Find existing customer'), 'garcia')
+    const options = within(await form.findByRole('listbox', { name: 'Customers' })).getAllByRole('option')
+    expect(options).toHaveLength(1)
+    expect(options[0]).toHaveTextContent('C10007')
+    await user.click(options[0])
+
+    expect(form.getByLabelText('Customer name')).toHaveValue('César García')
+    expect(form.getByLabelText('Customer email')).toHaveValue('cesar@example.com')
+    expect(form.getByLabelText('Phone')).toHaveValue('555-0199')
+    expect(form.getByText(/Linked to saved customer C10007/)).toBeInTheDocument()
+
+    await user.click(form.getByRole('button', { name: 'Next' }))
+    await user.click(form.getByRole('button', { name: 'Next' }))
+    await user.click(form.getByRole('button', { name: 'Add item' }))
+    const line = within(form.getByRole('group', { name: 'Item 1' }))
+    await user.type(line.getByLabelText('Description'), 'EGR Cooler')
+    await user.clear(line.getByLabelText('Unit price'))
+    await user.type(line.getByLabelText('Unit price'), '350')
+    await user.click(form.getByRole('button', { name: 'Next' }))
+    await user.click(form.getByRole('button', { name: 'Next' }))
+    await user.click(form.getByRole('button', { name: 'Save quote' }))
+
+    expect(await screen.findByText('Quote Q10099', { selector: 'h1, h2, h3' })).toBeInTheDocument()
+    expect(customers.calls).toContainEqual(
+      expect.objectContaining({ method: 'POST', path: '/api/admin/customers/',
+        body: expect.objectContaining({ id: 'C_CESAR', name: 'César García' }) }),
+    )
+    const saved = quotes.calls.find((call) => call.method === 'POST')
+    expect(saved?.body).toMatchObject({
+      customerId: 'C_CESAR',
+      shippingAddress: { address1: '9 Port Rd', city: 'Miami', state: 'FL', zip: '33101' },
+    })
   })
 
   it('keeps the quote customer as a snapshot without customers.edit', async () => {

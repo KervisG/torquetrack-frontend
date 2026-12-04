@@ -23,7 +23,9 @@ export function useSaveQuote(
 
   return useMutation({
     mutationFn: async (values: AdminQuoteValues) => {
-      let customerId = existing?.customerId ?? null
+      // El buscador manda: un cliente elegido, o vacío si se desvinculó.
+      let customerId =
+        values.customerId !== undefined ? values.customerId || null : (existing?.customerId ?? null)
       if (can('customers.edit')) {
         const customer = await saveCustomer({ id: customerId, ...values.customer })
         customerId = customer.id

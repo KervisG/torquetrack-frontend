@@ -151,7 +151,7 @@ export async function listQuotes(): Promise<AdminQuote[]> {
 // `tax`. El impuesto solo viaja como `taxOverride`, que el backend acepta
 // solo con `tax_exemptions.review` (sin el permiso responde 403).
 export function saveQuote(
-  payload: AdminQuoteValues & { id: string | null; customerId: string | null },
+  payload: Omit<AdminQuoteValues, 'customerId'> & { id: string | null; customerId: string | null },
 ): Promise<{ updated: boolean; quote: { id: string; number: string } }> {
   const { tax, taxOverride, ...quote } = payload
   const body = taxOverride.enabled

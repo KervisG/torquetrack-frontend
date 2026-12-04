@@ -40,6 +40,7 @@ export function CustomersTable({
       <table aria-label="Customers" className={cn('w-full text-left text-sm', STACKED_TABLE)}>
         <thead className="border-b text-muted-foreground">
           <tr>
+            <th className="py-2 pr-4 font-medium">Number</th>
             <th className="py-2 pr-4 font-medium">Name</th>
             <th className="py-2 pr-4 font-medium">Company</th>
             <th className="py-2 pr-4 font-medium">Email</th>
@@ -53,6 +54,7 @@ export function CustomersTable({
         <tbody>
           {customers.map((customer) => (
             <tr key={customer.id} className="border-b last:border-0">
+              <td data-label="Number" className="py-2 pr-4 font-mono text-xs">{customer.number || '—'}</td>
               <td data-label="Name" className="py-2 pr-4">
                 <Link
                   to={`/admin/customers/${encodeURIComponent(customer.id)}`}

@@ -30,6 +30,8 @@ const quoteShippingAddressSchema = z.object({
 
 export const adminQuoteSchema = z.object({
   status: z.string().min(1),
+  // Cliente guardado elegido con el buscador; vacío = cliente tipeado a mano.
+  customerId: z.string().optional(),
   customer: z.object({
     name: z.string().trim().min(1, 'Customer name is required'),
     company: z.string().trim(),

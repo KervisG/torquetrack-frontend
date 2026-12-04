@@ -116,6 +116,7 @@ export function QuoteDetailPage() {
             canOverrideTax={canOverrideTax}
             savedTax={savedQuoteTax(quote)}
             canSearchCatalog={can('products.view')}
+            canSearchCustomers={can('customers.view')}
             submitting={save.isPending}
             error={save.error}
             onSubmit={(values) => save.mutate(values)}

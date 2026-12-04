@@ -14,6 +14,7 @@ import { adminQuoteSchema, type AdminQuoteValues } from '@/lib/validators/admin-
 
 import { decodeQuoteVin } from '../api'
 import { QuoteCatalogPicker } from './quote-catalog-picker'
+import { QuoteCustomerPicker } from './quote-customer-picker'
 import { QuoteTaxControls, type SavedQuoteTax } from './quote-tax-controls'
 import { VehicleDetailsCard } from './vehicle-details-card'
 import { VehicleFitParts } from './vehicle-fit-parts'
@@ -25,6 +26,8 @@ type QuoteFormProps = {
   error: unknown
   onSubmit: (values: AdminQuoteValues) => void
   canSearchCatalog?: boolean
+  // Con `customers.view` se puede elegir un cliente guardado en vez de tipearlo.
+  canSearchCustomers?: boolean
   // Identifican al cliente de la cotización: el impuesto se estima con su
   // exención, nunca con la del empleado en sesión.
   quoteId?: string
@@ -95,6 +98,7 @@ export function QuoteForm({
   error,
   onSubmit,
   canSearchCatalog = false,
+  canSearchCustomers = false,
   quoteId,
   customerId,
   canOverrideTax = false,
@@ -107,7 +111,7 @@ export function QuoteForm({
   const single = layout === 'single'
   const form = useForm<AdminQuoteValues>({
     resolver: zodResolver(adminQuoteSchema),
-    defaultValues,
+    defaultValues: { ...defaultValues, customerId: defaultValues.customerId ?? customerId ?? '' },
   })
   const isDirty = form.formState.isDirty
   useEffect(() => {
@@ -179,6 +183,26 @@ export function QuoteForm({
       <StepPanel id={sectionId('customer')} active={show('customer')}>
         <fieldset className="space-y-4">
           <legend className="text-lg font-semibold">Customer</legend>
+          <QuoteCustomerPicker
+            canSearch={canSearchCustomers}
+            selectedId={values.customerId ?? ''}
+            onSelect={(customer) => {
+              const dirty = { shouldDirty: true, shouldValidate: true }
+              form.setValue('customerId', customer.id, dirty)
+              form.setValue('customer.name', customer.name, dirty)
+              form.setValue('customer.company', customer.company, dirty)
+              form.setValue('customer.email', customer.email ?? '', dirty)
+              form.setValue('customer.phone', customer.phone, dirty)
+              // Solo pisa la dirección de envío si el cliente tiene una guardada.
+              if (customer.address1) {
+                form.setValue('shippingAddress.address1', customer.address1, dirty)
+                form.setValue('shippingAddress.city', customer.city, dirty)
+                form.setValue('shippingAddress.state', customer.state, dirty)
+                form.setValue('shippingAddress.zip', customer.zip, dirty)
+              }
+            }}
+            onClear={() => form.setValue('customerId', '', { shouldDirty: true })}
+          />
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField
               id="quote-customer-name"

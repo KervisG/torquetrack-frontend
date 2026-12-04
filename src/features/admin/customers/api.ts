@@ -15,6 +15,7 @@ type RawTaxExemption = Omit<TaxExemption, 'tax'> & {
 function toCustomer(row: RawCustomer): AdminCustomer {
   return {
     id: row.id,
+    number: row.number ?? '',
     email: row.email ?? null,
     name: row.name ?? '',
     company: row.company ?? '',
