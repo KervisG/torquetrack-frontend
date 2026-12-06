@@ -19,6 +19,7 @@ import { adminOrderEditSchema, type AdminOrderEditValues } from '@/lib/validator
 
 import { editOrderContents } from '../api'
 import { adminOrderKeys } from '../query-keys'
+import { editValues } from '../edit-values'
 import type { AdminOrder } from '../types'
 
 type OrderEditorDialogProps = {
@@ -28,37 +29,6 @@ type OrderEditorDialogProps = {
 }
 
 const emptyLine = { title: '', partNumber: '', quantity: 1, unitPrice: 0, coreCharge: 0 }
-
-// Un pedido de cotización guarda la dirección del impuesto en
-// `shippingAddress`; uno del checkout, en el cliente.
-function editValues(order: AdminOrder): AdminOrderEditValues {
-  const { customer, shippingAddress } = order
-  const fromQuote = !customer.state && !customer.zip
-  return {
-    customer: {
-      name: customer.name,
-      company: customer.company,
-      email: customer.email,
-      phone: customer.phone,
-    },
-    vehicle: { ...order.vehicle },
-    shippingAddress: {
-      address1: fromQuote ? shippingAddress.address1 : customer.address1,
-      address2: customer.address2,
-      city: fromQuote ? shippingAddress.city : customer.city,
-      state: fromQuote ? shippingAddress.state : customer.state,
-      zip: fromQuote ? shippingAddress.zip : customer.zip,
-    },
-    items: order.items.map((item) => ({
-      productId: item.productId,
-      title: item.title,
-      partNumber: item.partNumber,
-      quantity: item.quantity,
-      unitPrice: item.unitPrice,
-      coreCharge: item.coreCharge,
-    })),
-  }
-}
 
 // El lápiz del paso Review: abre el editor del pedido.
 export function EditOrderButton({ order }: { order: AdminOrder }) {

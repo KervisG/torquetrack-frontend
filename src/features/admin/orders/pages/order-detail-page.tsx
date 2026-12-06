@@ -16,6 +16,7 @@ import { listOrders } from '../api'
 import { CustomerDetails } from '../components/customer-details'
 import { DuplicateOrderButton } from '../components/duplicate-order-button'
 import { FulfillmentPanel } from '../components/fulfillment-panel'
+import { EditItemsButton } from '../components/items-editor-dialog'
 import { EditOrderButton } from '../components/order-editor-dialog'
 import { OrderNotesPanel } from '../components/order-notes-panel'
 import { OrderStatusForm } from '../components/order-status-form'
@@ -164,7 +165,14 @@ export function OrderDetailPage() {
                     </div>
                   </Section>
                 </div>
-                <Section title="Items">
+                <Section
+                  title="Items"
+                  action={
+                    canChangeStatus && canEditOrder(order) ? (
+                      <EditItemsButton order={order} canSearchCatalog={can('products.view')} />
+                    ) : null
+                  }
+                >
                   <LineItemsTable items={order.items} />
                   <div className="ml-auto mt-4 max-w-xs">
                     <TotalsSummary totals={order.totals} />
@@ -321,10 +329,21 @@ function RefundsTable({ refunds }: { refunds: OrderRefund[] }) {
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  action,
+  children,
+}: {
+  title: string
+  action?: ReactNode
+  children: ReactNode
+}) {
   return (
     <section className="rounded-lg border border-foreground/15 bg-background p-5">
-      <h2 className="text-base font-semibold">{title}</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">{title}</h2>
+        {action}
+      </div>
       <div className="mt-4">{children}</div>
     </section>
   )
