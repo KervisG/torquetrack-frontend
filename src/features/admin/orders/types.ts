@@ -143,6 +143,15 @@ export function canFulfill(order: AdminOrder): boolean {
   )
 }
 
+// Misma regla que `create_admin_payment_link`: sin cobrar y no cerrado. El
+// backend la vuelve a aplicar.
+export function canSendPaymentLink(order: AdminOrder): boolean {
+  return (
+    !CHARGED_PAYMENT_STATUSES.includes(order.paymentStatus) &&
+    !CLOSED_ORDER_STATUSES.includes(order.status)
+  )
+}
+
 // Misma regla que `edit_admin_order`: sin cobrar, sin despachar y abierto o
 // esperando el pago. El backend la vuelve a aplicar.
 const EDITABLE_ORDER_STATUSES = ['OPEN', 'PENDING_PAYMENT']

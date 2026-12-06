@@ -24,12 +24,14 @@ import { OrderWizard } from '../components/order-wizard'
 import { PaymentActions } from '../components/payment-actions'
 import { RefundForm } from '../components/refund-form'
 import { SendQuoteButton } from '../components/send-quote-button'
+import { SendToCustomerButton } from '../components/send-to-customer-button'
 import { ShippingMethodField } from '../components/shipping-method-field'
 import { adminOrderKeys } from '../query-keys'
 import {
   CHARGED_PAYMENT_STATUSES,
   REFUNDABLE_PAYMENT_STATUSES,
   canEditOrder,
+  canSendPaymentLink,
   orderCustomerLabel,
   type AdminOrder,
   type OrderPayment,
@@ -95,7 +97,14 @@ export function OrderDetailPage() {
         back={back}
         actions={
           <div className="flex items-start gap-2">
-            {canChangeStatus ? <DuplicateOrderButton orderId={order.id} /> : null}
+            {can('payments.take') && canSendPaymentLink(order) ? (
+              <SendToCustomerButton orderId={order.id} email={order.customer?.email ?? ''} />
+            ) : null}
+            {/* Una orden editable se corrige con "Edit items"; copiar sirve para las
+                que ya no se pueden editar (pagadas, canceladas o reembolsadas). */}
+            {canChangeStatus && !canEditOrder(order) ? (
+              <DuplicateOrderButton orderId={order.id} />
+            ) : null}
             {order.quoteNumber && can('quotes.send') ? (
               <SendQuoteButton quoteNumber={order.quoteNumber} />
             ) : null}
