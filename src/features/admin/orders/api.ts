@@ -213,6 +213,14 @@ export function createPaymentLink(id: string): Promise<{ ok: true; url: string; 
   )
 }
 
+// Crea un pedido nuevo (otro número, sin cobrar) con el contenido del original.
+export function duplicateOrder(id: string): Promise<{ ok: true; order: { id: string; number: string } }> {
+  return apiRequest<{ ok: true; order: { id: string; number: string } }>(
+    `/admin/orders/${encodeURIComponent(id)}/duplicate`,
+    { method: 'POST' },
+  )
+}
+
 export function takePayment(id: string): Promise<{ ok: true; url: string }> {
   return apiRequest<{ ok: true; url: string }>(
     `/admin/orders/${encodeURIComponent(id)}/take-payment`,

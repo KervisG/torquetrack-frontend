@@ -14,6 +14,7 @@ import { formatMoney } from '@/lib/money'
 
 import { listOrders } from '../api'
 import { CustomerDetails } from '../components/customer-details'
+import { DuplicateOrderButton } from '../components/duplicate-order-button'
 import { FulfillmentPanel } from '../components/fulfillment-panel'
 import { EditOrderButton } from '../components/order-editor-dialog'
 import { OrderNotesPanel } from '../components/order-notes-panel'
@@ -92,9 +93,12 @@ export function OrderDetailPage() {
         title={`Order ${order.number}`}
         back={back}
         actions={
-          order.quoteNumber && can('quotes.send') ? (
-            <SendQuoteButton quoteNumber={order.quoteNumber} />
-          ) : undefined
+          <div className="flex items-start gap-2">
+            {canChangeStatus ? <DuplicateOrderButton orderId={order.id} /> : null}
+            {order.quoteNumber && can('quotes.send') ? (
+              <SendQuoteButton quoteNumber={order.quoteNumber} />
+            ) : null}
+          </div>
         }
         meta={
           <>
