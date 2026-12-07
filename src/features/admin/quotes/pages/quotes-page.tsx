@@ -26,9 +26,14 @@ const STATUS_TABS = [
   { value: 'ACTIVE', label: 'Active' },
   { value: 'CONTACTED', label: 'Contacted' },
   { value: 'EXPIRED', label: 'Expired' },
-  { value: 'CONVERTED', label: 'Converted' },
   { value: 'LOST', label: 'Lost' },
 ] as const
+
+// Una cotización convertida ya vive como pedido en Orders. La API la sigue
+// devolviendo porque el pedido la consulta ("From quote", Send quote).
+function isListed(quote: AdminQuote): boolean {
+  return quote.status !== 'CONVERTED'
+}
 
 // La API no filtra: el listado completo se filtra en el cliente.
 function matches(quote: AdminQuote, search: string, status: string): boolean {
@@ -63,7 +68,8 @@ export function QuotesPage() {
     enabled: allowed,
   })
 
-  const rows = [...(quotes.data ?? [])].reverse().filter((quote) => matches(quote, search, status))
+  const listed = (quotes.data ?? []).filter(isListed)
+  const rows = [...listed].reverse().filter((quote) => matches(quote, search, status))
   const paged = usePagedRows(rows, `${search}|${status}`)
 
   if (!allowed) {
@@ -128,7 +134,7 @@ export function QuotesPage() {
             <p className="text-sm text-muted-foreground">Loading quotes…</p>
           ) : quotes.error ? (
             <FormError error={quotes.error} />
-          ) : !quotes.data.length ? (
+          ) : !listed.length ? (
             <EmptyState
               icon={FileText}
               title="No quotes yet"
