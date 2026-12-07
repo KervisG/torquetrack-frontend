@@ -20,6 +20,8 @@ export type DocumentTotals = {
   core?: number
   shipping?: number
   tax?: number
+  // Recargo del 3% por tarjeta de crédito; solo viene si se aplicó.
+  surcharge?: number
   total?: number
 }
 

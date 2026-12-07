@@ -60,6 +60,10 @@ describe('QuoteEditorPage', () => {
     await user.click(form.getByRole('button', { name: 'Next' }))
     await user.clear(form.getByLabelText('Shipping'))
     await user.type(form.getByLabelText('Shipping'), '40')
+    // El tipo de tarjeta es obligatorio: crédito suma el 3% en el backend.
+    await user.click(form.getByRole('button', { name: 'Next' }))
+    expect(await form.findByText('Choose credit card or debit card')).toBeInTheDocument()
+    await user.selectOptions(form.getByLabelText('Payment card'), 'CREDIT')
     await user.click(form.getByRole('button', { name: 'Next' }))
     // El último paso muestra lo cargado antes de guardar.
     expect(within(form.getByRole('region', { name: 'Review' })).getByText(/EGR Cooler/)).toBeInTheDocument()
@@ -84,6 +88,7 @@ describe('QuoteEditorPage', () => {
         { title: 'EGR Cooler', partNumber: 'EGR-60', quantity: 2, unitPrice: 350, coreCharge: 0 },
       ],
       shipping: 40,
+      cardType: 'CREDIT',
     })
     // El impuesto lo recalcula el backend: sin override el editor no lo manda.
     expect(saved?.body).not.toHaveProperty('tax')
@@ -122,6 +127,7 @@ describe('QuoteEditorPage', () => {
     await user.clear(line.getByLabelText('Unit price'))
     await user.type(line.getByLabelText('Unit price'), '350')
     await user.click(form.getByRole('button', { name: 'Next' }))
+    await user.selectOptions(form.getByLabelText('Payment card'), 'DEBIT')
     await user.click(form.getByRole('button', { name: 'Next' }))
     await user.click(form.getByRole('button', { name: 'Save quote' }))
 
@@ -153,6 +159,7 @@ describe('QuoteEditorPage', () => {
       'Glow plug',
     )
     await user.click(form.getByRole('button', { name: 'Next' }))
+    await user.selectOptions(form.getByLabelText('Payment card'), 'DEBIT')
     await user.click(form.getByRole('button', { name: 'Next' }))
     await user.click(form.getByRole('button', { name: 'Save quote' }))
 

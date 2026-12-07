@@ -171,6 +171,10 @@ function QuoteView({ quote, token }: { quote: PublicQuote; token: string }) {
           >
             {checkout.isPending ? 'Opening secure checkout…' : 'Checkout securely'}
           </StorefrontButton>
+          <p className="text-xs text-muted-foreground">
+            Credit cards include a 3% processing fee. You choose credit or debit on the next step,
+            where the final total is shown.
+          </p>
           <FormError error={checkout.error} />
         </div>
       )}

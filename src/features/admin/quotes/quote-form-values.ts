@@ -21,6 +21,7 @@ export function quoteFormValues(quote: AdminQuote, canOverrideTax: boolean): Adm
     })),
     shipping: quote.shipping,
     shippingAddress: { ...quote.shippingAddress },
+    cardType: quote.cardType,
     tax: quote.tax,
     taxOverride: { enabled: overriding, reason: overriding ? quote.taxOverrideReason : '' },
     memo: quote.memo,

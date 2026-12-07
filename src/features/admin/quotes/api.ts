@@ -30,6 +30,7 @@ type RawQuote = {
   taxSource?: string
   taxDescription?: string
   taxOverride?: RawRecord | null
+  cardType?: string | null
   createdBy?: string
   orderNumber?: string
   lastEmailedAt?: string | null
@@ -127,6 +128,7 @@ function toQuote(row: RawQuote): AdminQuote {
       state: text(address.state),
       zip: text(address.zip),
     },
+    cardType: row.cardType === 'CREDIT' || row.cardType === 'DEBIT' ? row.cardType : '',
     taxSource: toTaxSource(row.taxSource),
     taxDescription: text(row.taxDescription),
     taxOverrideReason: text(row.taxOverride?.reason),
@@ -153,7 +155,8 @@ export async function listQuotes(): Promise<AdminQuote[]> {
 export function saveQuote(
   payload: Omit<AdminQuoteValues, 'customerId'> & { id: string | null; customerId: string | null },
 ): Promise<{ updated: boolean; quote: { id: string; number: string } }> {
-  const { tax, taxOverride, ...quote } = payload
+  const { tax, taxOverride, cardType, ...rest } = payload
+  const quote = { ...rest, cardType: cardType || null }
   const body = taxOverride.enabled
     ? { ...quote, taxOverride: { amount: tax, reason: taxOverride.reason } }
     : quote

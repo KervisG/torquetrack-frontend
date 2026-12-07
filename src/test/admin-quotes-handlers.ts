@@ -13,6 +13,7 @@ type QuoteApiRow = {
   items: Array<Record<string, unknown>>
   totals: { subtotal?: number; core?: number; shipping?: number; tax?: number; total?: number }
   memo?: string
+  cardType?: string | null
   createdBy?: string
   orderNumber?: string
   publicToken?: string
@@ -42,6 +43,7 @@ export function quoteRow(overrides: Partial<QuoteApiRow>): QuoteApiRow {
     ],
     totals: { subtotal: 429, core: 150, shipping: 25, tax: 30, total: 634 },
     memo: 'Call before shipping',
+    cardType: 'DEBIT',
     createdBy: 'ada@example.com',
     ...overrides,
   }

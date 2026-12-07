@@ -22,6 +22,7 @@ const newQuote: AdminQuoteValues = {
   items: [],
   shipping: 0,
   shippingAddress: { address1: '', city: '', state: '', zip: '' },
+  cardType: '',
   tax: 0,
   taxOverride: { enabled: false, reason: '' },
   memo: '',

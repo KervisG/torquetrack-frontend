@@ -722,6 +722,11 @@ export function CheckoutPage() {
               >
                 {paying ? 'Preparing payment…' : 'Continue to Secure Card Payment'}
               </StorefrontButton>
+              {/* Aviso exigido por las marcas antes de cobrar el recargo. */}
+              <p className="text-xs text-muted-foreground">
+                Credit cards include a 3% processing fee. You choose credit or debit on the next step, where
+                the final total is shown.
+              </p>
             </div>
           </CardContent>
         </Card>

@@ -6,6 +6,8 @@ import { useFieldArray, useForm } from 'react-hook-form'
 
 import { FormError } from '@/components/form-error'
 import { FormField } from '@/components/form-field'
+import { SelectField } from '@/components/select-field'
+import { CARD_TYPE_OPTIONS } from '@/lib/validators/admin-quote'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -130,6 +132,18 @@ export function OrderEditorDialog({ order, open, onOpenChange }: OrderEditorDial
                   <FormField id={field('state')} label="State" maxLength={2} {...form.register('shippingAddress.state')} />
                   <FormField id={field('zip')} label="ZIP" {...form.register('shippingAddress.zip')} />
                 </div>
+              </div>
+            </fieldset>
+
+            <fieldset className="space-y-4">
+              <legend className="text-base font-semibold">Payment</legend>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <SelectField
+                  id={field('card-type')}
+                  label="Payment card"
+                  options={CARD_TYPE_OPTIONS}
+                  {...form.register('cardType')}
+                />
               </div>
             </fieldset>
 

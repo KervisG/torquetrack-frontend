@@ -113,6 +113,8 @@ export type AdminOrder = {
   shippingAddress: { address1: string; city: string; state: string; zip: string }
   // `manual` cuando el staff fijó el impuesto a mano en la cotización.
   taxSource: string
+  // Tarjeta elegida (staff o cliente al pagar); crédito suma el 3%.
+  cardType: 'CREDIT' | 'DEBIT' | ''
   quoteNumber: string
   payments: OrderPayment[]
   refunds: OrderRefund[]

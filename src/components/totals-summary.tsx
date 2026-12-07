@@ -6,6 +6,7 @@ type Totals = {
   core?: number
   shipping?: number
   tax?: number
+  surcharge?: number
   total?: number
 }
 
@@ -18,6 +19,7 @@ export function TotalsSummary({ totals }: { totals: Totals }) {
       <Row label="Core charges" value={totals.core} />
       <Row label="Shipping" value={totals.shipping} />
       <Row label="Tax" value={totals.tax} />
+      {totals.surcharge ? <Row label="Credit card fee (3%)" value={totals.surcharge} /> : null}
       <Separator />
       <div className="flex justify-between text-base font-semibold">
         <dt>Total</dt>

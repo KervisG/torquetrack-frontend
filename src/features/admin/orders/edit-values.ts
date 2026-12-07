@@ -30,5 +30,6 @@ export function editValues(order: AdminOrder): AdminOrderEditValues {
       unitPrice: item.unitPrice,
       coreCharge: item.coreCharge,
     })),
+    cardType: order.cardType,
   }
 }

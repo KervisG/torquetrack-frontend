@@ -476,14 +476,21 @@ function QuoteTotals({ quote, canEdit, saveChange }: EditProps) {
         </dd>
       </div>
       {totals.tax ? money('Tax', totals.tax) : null}
+      {totals.surcharge ? money('Credit card fee (3%)', totals.surcharge) : null}
       <Separator className="my-1" />
       <div className="flex justify-between text-base font-semibold">
         <dt>Total</dt>
         <dd className="tabular-nums">{formatMoney(totals.total)}</dd>
       </div>
+      <div className="flex justify-between">
+        <dt className="text-muted-foreground">Payment card</dt>
+        <dd>{CARD_LABELS[quote.cardType] ?? 'Not chosen'}</dd>
+      </div>
     </dl>
   )
 }
+
+const CARD_LABELS: Record<string, string> = { CREDIT: 'Credit card', DEBIT: 'Debit card' }
 
 function statusLabel(status: string): string {
   return status.charAt(0) + status.slice(1).toLowerCase()

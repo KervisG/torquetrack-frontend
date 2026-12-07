@@ -52,6 +52,8 @@ export type QuoteShippingAddress = {
 
 // De dónde salió el impuesto guardado; `''` en una cotización anterior a
 // que el servidor lo calculara.
+export type CardType = 'CREDIT' | 'DEBIT'
+
 export type QuoteTaxSource = 'calculated' | 'exempt' | 'manual' | ''
 
 export type AdminQuote = {
@@ -70,6 +72,8 @@ export type AdminQuote = {
   shipping: number
   tax: number
   shippingAddress: QuoteShippingAddress
+  // Lo elige el staff; el cliente puede cambiarlo al pagar.
+  cardType: CardType | ''
   taxSource: QuoteTaxSource
   taxDescription: string
   taxOverrideReason: string

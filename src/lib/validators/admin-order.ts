@@ -28,6 +28,8 @@ export const adminOrderEditSchema = z.object({
     zip: z.string().trim(),
   }),
   items: z.array(quoteLineSchema).min(1, 'Add at least one item'),
+  // Vacío en pedidos viejos o del checkout: el cliente elige al pagar.
+  cardType: z.union([z.enum(['CREDIT', 'DEBIT']), z.literal('')]),
 })
 
 export type AdminOrderEditValues = z.infer<typeof adminOrderEditSchema>

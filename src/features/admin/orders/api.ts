@@ -28,6 +28,7 @@ type RawOrder = {
   vehicle?: RawRecord
   shippingAddress?: RawRecord | null
   taxSource?: string
+  cardType?: string | null
   quoteNumber?: string
   payments?: Array<{
     id: string
@@ -141,6 +142,7 @@ function toOrder(row: RawOrder): AdminOrder {
       zip: text(row.shippingAddress?.zip),
     },
     taxSource: text(row.taxSource),
+    cardType: row.cardType === 'CREDIT' || row.cardType === 'DEBIT' ? row.cardType : '',
     quoteNumber: text(row.quoteNumber),
     payments: (row.payments ?? []).map((payment) => ({
       ...payment,
@@ -193,6 +195,8 @@ export function editOrderContents(
       vehicle: values.vehicle,
       items: values.items,
       shippingAddress,
+      // Sin elegir no se manda: el backend conserva la guardada.
+      ...(values.cardType ? { cardType: values.cardType } : {}),
     }),
   })
 }

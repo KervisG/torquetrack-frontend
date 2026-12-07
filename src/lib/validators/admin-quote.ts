@@ -28,6 +28,18 @@ const quoteShippingAddressSchema = z.object({
   zip: z.string().trim(),
 })
 
+// Tarjeta con la que pagará el cliente: crédito suma el 3%. Vacío solo en
+// cotizaciones viejas; al guardar hay que elegir.
+export const cardTypeSchema = z
+  .union([z.enum(['CREDIT', 'DEBIT']), z.literal('')])
+  .refine((value) => value.length > 0, 'Choose credit card or debit card')
+
+export const CARD_TYPE_OPTIONS = [
+  { value: '', label: 'Choose…' },
+  { value: 'CREDIT', label: 'Credit card (+3% fee)' },
+  { value: 'DEBIT', label: 'Debit card' },
+] as const
+
 export const adminQuoteSchema = z.object({
   status: z.string().min(1),
   // Cliente guardado elegido con el buscador; vacío = cliente tipeado a mano.
@@ -68,6 +80,7 @@ export const adminQuoteSchema = z.object({
   items: z.array(quoteLineSchema).min(1, 'Add at least one item'),
   shipping: amount,
   shippingAddress: quoteShippingAddressSchema,
+  cardType: cardTypeSchema,
   // `tax` solo se envía como override (`taxOverride`); sin override el
   // backend lo calcula al guardar y este campo muestra la estimación.
   tax: amount,

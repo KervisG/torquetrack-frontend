@@ -10,7 +10,7 @@ import { SelectField } from '@/components/select-field'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { formatMoney } from '@/lib/money'
-import { adminQuoteSchema, type AdminQuoteValues } from '@/lib/validators/admin-quote'
+import { adminQuoteSchema, CARD_TYPE_OPTIONS, type AdminQuoteValues } from '@/lib/validators/admin-quote'
 
 import { decodeQuoteVin } from '../api'
 import { QuoteCatalogPicker } from './quote-catalog-picker'
@@ -70,7 +70,7 @@ const STEPS: Array<{ id: string; label: string; fields: FieldPath<AdminQuoteValu
   {
     id: 'shipping',
     label: 'Shipping & tax',
-    fields: ['shippingAddress', 'shipping', 'tax', 'taxOverride', 'status', 'memo'],
+    fields: ['shippingAddress', 'shipping', 'cardType', 'tax', 'taxOverride', 'status', 'memo'],
   },
   { id: 'review', label: 'Review', fields: [] },
 ]
@@ -402,6 +402,14 @@ export function QuoteForm({
               savedTax={savedTax}
             />
             <SelectField
+              id="quote-card-type"
+              label="Payment card"
+              aria-required
+              options={CARD_TYPE_OPTIONS}
+              error={errors.cardType?.message}
+              {...form.register('cardType')}
+            />
+            <SelectField
               id="quote-status"
               label="Status"
               options={statuses.map((status) => ({ value: status, label: status }))}
@@ -449,6 +457,10 @@ export function QuoteForm({
               ) || '—'}
             </ReviewItem>
             <ReviewItem label="Status">{values.status}</ReviewItem>
+            <ReviewItem label="Payment card">
+              {CARD_TYPE_OPTIONS.find((option) => option.value === values.cardType && option.value)
+                ?.label ?? '—'}
+            </ReviewItem>
           </dl>
           <div>
             <p className="text-sm font-medium text-muted-foreground">Items</p>
