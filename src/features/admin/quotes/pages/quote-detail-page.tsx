@@ -109,11 +109,9 @@ export function QuoteDetailPage() {
         <div className="mt-6 border-t pt-5">
           <QuoteForm
             key={quote.id}
-            layout="single"
             defaultValues={quoteFormValues(quote, canOverrideTax)}
             quoteId={quote.id}
             customerId={quote.customerId ?? undefined}
-            editing
             canOverrideTax={canOverrideTax}
             savedTax={savedQuoteTax(quote)}
             canSearchCatalog={can('products.view')}

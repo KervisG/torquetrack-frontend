@@ -15,6 +15,16 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
   }
 }
 
+// El Select de Radix usa la captura de puntero y `scrollIntoView`, que jsdom
+// no implementa.
+if (!Element.prototype.hasPointerCapture) {
+  Element.prototype.hasPointerCapture = () => false
+  Element.prototype.releasePointerCapture = () => {}
+}
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {}
+}
+
 // Las rutas del panel y del portal son lazy: la primera vez que un test las
 // abre, Vitest transforma el módulo en frío y con la suite en paralelo eso
 // supera el segundo por defecto de `findBy*`.

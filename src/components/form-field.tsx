@@ -11,6 +11,8 @@ type FormFieldProps = ComponentProps<typeof Input> & {
   hint?: ReactNode
   action?: ReactNode
   trailing?: ReactNode
+  // Ícono decorativo dentro del campo, a la izquierda (correo, teléfono…).
+  leading?: ReactNode
 }
 
 export const FormField = forwardRef<HTMLInputElement, FormFieldProps>(function FormField(
@@ -22,6 +24,7 @@ export const FormField = forwardRef<HTMLInputElement, FormFieldProps>(function F
     hint,
     action,
     trailing,
+    leading,
     className,
     'aria-invalid': ariaInvalid,
     'aria-describedby': ariaDescribedBy,
@@ -39,19 +42,35 @@ export const FormField = forwardRef<HTMLInputElement, FormFieldProps>(function F
       ref={ref}
       aria-invalid={error ? true : ariaInvalid}
       aria-describedby={describedBy}
-      className={cn(error && 'border-destructive focus-visible:ring-destructive', trailing && 'pr-10', className)}
+      className={cn(
+        error && 'border-destructive focus-visible:ring-destructive',
+        trailing && 'pr-10',
+        leading && 'pl-9',
+        className,
+      )}
       {...props}
     />
   )
   // `trailing` va dentro del campo, alineado a la derecha (por ejemplo, el ojo de la contraseña).
-  const input = trailing ? (
-    <div className="relative">
-      {field}
-      <div className="absolute inset-y-0 right-0 flex items-center pr-1">{trailing}</div>
-    </div>
-  ) : (
-    field
-  )
+  const input =
+    trailing || leading ? (
+      <div className="relative">
+        {leading ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground [&>svg]:size-4"
+          >
+            {leading}
+          </span>
+        ) : null}
+        {field}
+        {trailing ? (
+          <div className="absolute inset-y-0 right-0 flex items-center pr-1">{trailing}</div>
+        ) : null}
+      </div>
+    ) : (
+      field
+    )
 
   return (
     <div className="space-y-2">

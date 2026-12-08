@@ -74,7 +74,6 @@ export function QuoteEditorPage() {
         defaultValues={existing ? quoteFormValues(existing, canOverrideTax) : newQuote}
         quoteId={existing?.id}
         customerId={existing?.customerId ?? undefined}
-        editing={Boolean(existing)}
         canOverrideTax={canOverrideTax}
         savedTax={existing ? savedQuoteTax(existing) : undefined}
         canSearchCatalog={can('products.view')}

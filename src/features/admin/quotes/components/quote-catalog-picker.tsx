@@ -17,12 +17,15 @@ import { formatMoney } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import type { QuoteLineValues } from '@/lib/validators/admin-quote'
 
+import { looksLikeVin, matchesSearch, productLine } from '../catalog-search'
 import type { QuoteVehicle } from '../types'
 
 type QuoteCatalogPickerProps = {
   vehicle: QuoteVehicle
   canSearch: boolean
   onAdd: (line: QuoteLineValues) => void
+  // Un VIN pegado en el buscador se decodifica y llena la sección Vehicle.
+  onVinSearch?: (vin: string) => Promise<unknown>
 }
 
 type CategoryOption = { value: string; label: string }
@@ -38,12 +41,14 @@ const MAX_PARTS = 8
 
 // Un solo buscador: las categorías elegidas quedan como chips dentro del
 // campo y acotan las piezas; elegir una pieza la agrega a la cotización.
-export function QuoteCatalogPicker({ vehicle, canSearch, onAdd }: QuoteCatalogPickerProps) {
+export function QuoteCatalogPicker({ vehicle, canSearch, onAdd, onVinSearch }: QuoteCatalogPickerProps) {
   const [selectedCategories, setSelectedCategories] = useState<CategoryOption[]>([])
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const [lastAdded, setLastAdded] = useState('')
+  const [vinPending, setVinPending] = useState(false)
+  const [vinError, setVinError] = useState<unknown>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const listId = useId()
   const products = useQuery({
@@ -101,17 +106,28 @@ export function QuoteCatalogPicker({ vehicle, canSearch, onAdd }: QuoteCatalogPi
   ]
 
   function add(product: AdminProduct) {
-    const title = product.title || product.partNumber || product.id
-    onAdd({
-      productId: product.id,
-      title,
-      partNumber: product.partNumber || '',
-      quantity: 1,
-      unitPrice: product.price ?? 0,
-      coreCharge: product.coreCharge ?? 0,
-    })
-    setLastAdded(title)
+    const line = productLine(product)
+    onAdd(line)
+    setLastAdded(line.title)
     setOpen(false)
+  }
+
+  // Con un VIN, las piezas pasan a filtrarse por el vehículo decodificado.
+  const vinSearch = Boolean(onVinSearch) && looksLikeVin(text)
+
+  async function searchVin() {
+    if (!onVinSearch) return
+    setVinPending(true)
+    setVinError(null)
+    try {
+      await onVinSearch(text)
+      setText('')
+      setActive(0)
+    } catch (caught) {
+      setVinError(caught)
+    } finally {
+      setVinPending(false)
+    }
   }
 
   function toggleCategory(option: CategoryOption) {
@@ -140,7 +156,8 @@ export function QuoteCatalogPicker({ vehicle, canSearch, onAdd }: QuoteCatalogPi
     } else if (event.key === 'Enter') {
       // Enter elige la sugerencia marcada y no envía el formulario de la cotización.
       event.preventDefault()
-      if (open && suggestions[active]) pick(suggestions[active])
+      if (vinSearch) void searchVin()
+      else if (open && suggestions[active]) pick(suggestions[active])
     } else if (event.key === 'Escape' && open) {
       event.preventDefault()
       setOpen(false)
@@ -218,6 +235,19 @@ export function QuoteCatalogPicker({ vehicle, canSearch, onAdd }: QuoteCatalogPi
               <div className="px-3 py-2">
                 <FormError error={products.error} />
               </div>
+            ) : vinSearch ? (
+              <button
+                type="button"
+                disabled={vinPending}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => void searchVin()}
+              >
+                <Search className="size-4 text-muted-foreground" aria-hidden="true" />
+                {vinPending
+                  ? 'Searching VIN…'
+                  : `Search VIN ${text.trim().toUpperCase()} and show the parts that fit`}
+              </button>
             ) : suggestions.length === 0 ? (
               <p className="px-3 py-2 text-sm text-muted-foreground">
                 No matching parts. Try another word or remove a category.
@@ -283,6 +313,7 @@ export function QuoteCatalogPicker({ vehicle, canSearch, onAdd }: QuoteCatalogPi
           </div>
         ) : null}
       </div>
+      {vinError ? <FormError error={vinError} /> : null}
       <p className="text-xs text-muted-foreground" aria-live="polite">
         {lastAdded
           ? `Added ${lastAdded}. Search again to add another part.`
@@ -307,36 +338,3 @@ const optionClass = (active: boolean) =>
     'flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm',
     active && 'bg-accent text-accent-foreground',
   )
-
-// Los números de parte se escriben con o sin guiones, puntos o espacios.
-const compact = (value: string) => value.replace(/[\s\-./]/g, '')
-
-// Cada palabra buscada tiene que aparecer en algún dato de la pieza: nombre,
-// números de parte (propio, OEM, aftermarket, reman, proveedor), marca,
-// vehículo, motor, categoría o compatibilidad.
-function matchesSearch(product: AdminProduct, needle: string): boolean {
-  if (!needle) return true
-  const haystack = [
-    product.title,
-    product.partNumber,
-    product.oemPart,
-    product.aftermarketPart,
-    product.remanPart,
-    product.supplierPartNumber,
-    product.manufacturer,
-    product.make,
-    product.model,
-    product.engine,
-    product.engineFamily,
-    product.engineCode,
-    product.category,
-    product.fitment,
-  ]
-    .filter(Boolean)
-    .join(' | ')
-    .toLowerCase()
-  const compactHaystack = compact(haystack)
-  return needle
-    .split(/\s+/)
-    .every((word) => haystack.includes(word) || compactHaystack.includes(compact(word)))
-}

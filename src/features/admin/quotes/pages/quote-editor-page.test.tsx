@@ -17,9 +17,8 @@ function staffWith(permissions: string[]) {
   })
 }
 
-// El editor va por pasos: Customer, Vehicle, Items, Shipping & tax y Review.
-// Al crear se avanza con "Next" y se guarda en el último; al editar se salta a
-// cualquier paso y se guarda desde donde sea.
+// El editor es una sola página: todas las secciones a la vista y un solo
+// "Save quote".
 //
 // `findByRole` sobre toda la app (barra lateral + contenido) tarda cientos de ms
 // por intento y con la suite en paralelo agota el timeout; se espera con queries
@@ -46,9 +45,7 @@ describe('QuoteEditorPage', () => {
     const form = within(await screen.findByLabelText('Quote', { selector: 'form' }))
     await user.type(form.getByLabelText('Customer name'), 'Nia New')
     await user.type(form.getByLabelText('Customer email'), 'nia@example.com')
-    await user.click(form.getByRole('button', { name: 'Next' }))
     await user.type(form.getByLabelText('VIN'), '1FTSW21P')
-    await user.click(form.getByRole('button', { name: 'Next' }))
     await user.click(form.getByRole('button', { name: 'Add item' }))
     const line = within(form.getByRole('group', { name: 'Item 1' }))
     await user.type(line.getByLabelText('Description'), 'EGR Cooler')
@@ -57,16 +54,12 @@ describe('QuoteEditorPage', () => {
     await user.type(line.getByLabelText('Unit price'), '350')
     await user.clear(line.getByLabelText('Qty'))
     await user.type(line.getByLabelText('Qty'), '2')
-    await user.click(form.getByRole('button', { name: 'Next' }))
     await user.clear(form.getByLabelText('Shipping'))
     await user.type(form.getByLabelText('Shipping'), '40')
     // El tipo de tarjeta es obligatorio: crédito suma el 3% en el backend.
-    await user.click(form.getByRole('button', { name: 'Next' }))
+    await user.click(form.getByRole('button', { name: 'Save quote' }))
     expect(await form.findByText('Choose credit card or debit card')).toBeInTheDocument()
-    await user.selectOptions(form.getByLabelText('Payment card'), 'CREDIT')
-    await user.click(form.getByRole('button', { name: 'Next' }))
-    // El último paso muestra lo cargado antes de guardar.
-    expect(within(form.getByRole('region', { name: 'Review' })).getByText(/EGR Cooler/)).toBeInTheDocument()
+    await user.click(form.getByRole('radio', { name: 'Credit card (+3% fee)' }))
     await user.click(form.getByRole('button', { name: 'Save quote' }))
 
     // Tras guardar se abre el detalle con los totales que calculó el backend.
@@ -119,16 +112,12 @@ describe('QuoteEditorPage', () => {
     expect(form.getByLabelText('Phone')).toHaveValue('555-0199')
     expect(form.getByText(/Linked to saved customer C10007/)).toBeInTheDocument()
 
-    await user.click(form.getByRole('button', { name: 'Next' }))
-    await user.click(form.getByRole('button', { name: 'Next' }))
     await user.click(form.getByRole('button', { name: 'Add item' }))
     const line = within(form.getByRole('group', { name: 'Item 1' }))
     await user.type(line.getByLabelText('Description'), 'EGR Cooler')
     await user.clear(line.getByLabelText('Unit price'))
     await user.type(line.getByLabelText('Unit price'), '350')
-    await user.click(form.getByRole('button', { name: 'Next' }))
-    await user.selectOptions(form.getByLabelText('Payment card'), 'DEBIT')
-    await user.click(form.getByRole('button', { name: 'Next' }))
+    await user.click(form.getByRole('radio', { name: 'Debit card' }))
     await user.click(form.getByRole('button', { name: 'Save quote' }))
 
     expect(await screen.findByText('Quote Q10099', { selector: 'h1, h2, h3' })).toBeInTheDocument()
@@ -151,16 +140,12 @@ describe('QuoteEditorPage', () => {
     const user = userEvent.setup()
     const form = within(await screen.findByLabelText('Quote', { selector: 'form' }))
     await user.type(form.getByLabelText('Customer name'), 'Walk In')
-    await user.click(form.getByRole('button', { name: 'Next' }))
-    await user.click(form.getByRole('button', { name: 'Next' }))
     await user.click(form.getByRole('button', { name: 'Add item' }))
     await user.type(
       within(form.getByRole('group', { name: 'Item 1' })).getByLabelText('Description'),
       'Glow plug',
     )
-    await user.click(form.getByRole('button', { name: 'Next' }))
-    await user.selectOptions(form.getByLabelText('Payment card'), 'DEBIT')
-    await user.click(form.getByRole('button', { name: 'Next' }))
+    await user.click(form.getByRole('radio', { name: 'Debit card' }))
     await user.click(form.getByRole('button', { name: 'Save quote' }))
 
     expect(await screen.findByText('Quote Q10099', { selector: 'h1, h2, h3' })).toBeInTheDocument()
@@ -177,17 +162,11 @@ describe('QuoteEditorPage', () => {
 
     const user = userEvent.setup()
     const form = within(await screen.findByLabelText('Quote', { selector: 'form' }))
-    // Cada paso valida lo suyo y no deja avanzar hasta corregirlo.
-    await user.click(form.getByRole('button', { name: 'Next' }))
+    // Guardar valida todo el formulario y marca cada campo con error.
+    await user.click(form.getByRole('button', { name: 'Save quote' }))
+
     expect(await form.findByText('Customer name is required')).toBeInTheDocument()
-    expect(form.queryByRole('button', { name: 'Save quote' })).not.toBeInTheDocument()
-
-    await user.type(form.getByLabelText('Customer name'), 'Nia New')
-    await user.click(form.getByRole('button', { name: 'Next' }))
-    await user.click(form.getByRole('button', { name: 'Next' }))
-    await user.click(form.getByRole('button', { name: 'Next' }))
-
-    expect(await form.findByText('Add at least one item')).toBeInTheDocument()
+    expect(form.getByText('Add at least one item')).toBeInTheDocument()
     expect(form.getByRole('button', { name: 'Add item' })).toBeInTheDocument()
     expect(quotes.calls.filter((call) => call.method === 'POST')).toEqual([])
   })
@@ -201,11 +180,12 @@ describe('QuoteEditorPage', () => {
     const user = userEvent.setup()
     const form = within(await screen.findByLabelText('Quote', { selector: 'form' }))
     expect(form.getByLabelText('Customer name')).toHaveValue('Pat Fleet')
-    await user.click(form.getByRole('button', { name: /Items/ }))
     const line = within(form.getByRole('group', { name: 'Item 1' }))
     expect(line.getByLabelText('Description')).toHaveValue('HX35 Turbocharger')
-    await user.click(form.getByRole('button', { name: /Shipping & tax/ }))
-    await user.selectOptions(form.getByLabelText('Status'), 'CONTACTED')
+    // Status es el Select de shadcn: la lista se abre en un portal fuera del form.
+    form.getByLabelText('Status').focus()
+    await user.keyboard('{Enter}')
+    await user.click(await screen.findByRole('option', { name: 'Contacted' }))
     await user.clear(form.getByLabelText('Memo'))
     await user.type(form.getByLabelText('Memo'), 'Customer approved')
     await user.click(form.getByRole('button', { name: 'Save quote' }))

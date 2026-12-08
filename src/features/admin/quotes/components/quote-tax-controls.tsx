@@ -1,3 +1,4 @@
+import { Calculator } from 'lucide-react'
 import { useState } from 'react'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 
@@ -102,20 +103,34 @@ export function QuoteTaxControls({
   }
 
   return (
-    <div className="space-y-4 sm:col-span-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" disabled={pending} onClick={() => void calculate()}>
+    <div className="space-y-2">
+      {/* Una sola línea: estimar, override y el monto con su origen. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => void calculate()}>
+          <Calculator className="size-4" aria-hidden="true" />
           {pending ? 'Calculating…' : 'Estimate tax'}
         </Button>
         {canOverride ? (
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex items-center gap-2">
             <input type="checkbox" {...form.register('taxOverride.enabled')} />
             Manual override
           </label>
         ) : null}
+        {manual ? null : (
+          <dl aria-label="Tax" className="flex flex-wrap items-center gap-x-3">
+            <div className="flex gap-1.5">
+              <dt className="font-medium">Tax</dt>
+              <dd>{shown.amount}</dd>
+            </div>
+            <div className="flex gap-1.5 text-muted-foreground">
+              <dt>Source</dt>
+              <dd>{shown.source}</dd>
+            </div>
+          </dl>
+        )}
       </div>
       {manual ? (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-[8rem_1fr]">
           <FormField
             id="quote-tax"
             label="Tax"
@@ -133,21 +148,9 @@ export function QuoteTaxControls({
           />
         </div>
       ) : (
-        <div className="space-y-1 text-sm">
-          <dl aria-label="Tax" className="space-y-1">
-            <div className="flex gap-2">
-              <dt className="font-medium">Tax</dt>
-              <dd>{shown.amount}</dd>
-            </div>
-            <div className="flex gap-2 text-muted-foreground">
-              <dt>Source</dt>
-              <dd>{shown.source}</dd>
-            </div>
-          </dl>
-          <p className="text-muted-foreground">
-            Tax is recalculated from the ship-to address when you save.
-          </p>
-        </div>
+        <p className="text-xs text-muted-foreground">
+          Tax is recalculated from the ship-to address when you save.
+        </p>
       )}
       {error ? <FormError error={error} /> : null}
     </div>
