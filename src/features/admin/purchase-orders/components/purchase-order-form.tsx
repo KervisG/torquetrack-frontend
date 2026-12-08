@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Send, Trash2 } from 'lucide-react'
 import { useFieldArray, useForm } from 'react-hook-form'
+import { Link } from 'react-router-dom'
 
 import { FormError } from '@/components/form-error'
 import { FormField } from '@/components/form-field'
@@ -20,7 +21,8 @@ type PurchaseOrderFormProps = {
   submitting: boolean
   error: unknown
   submitLabel: string
-  onSubmit: (values: PurchaseOrderValues) => void
+  // `send`: guardar y mandar el PDF al proveedor en un solo paso.
+  onSubmit: (values: PurchaseOrderValues, send: boolean) => void
   onCancel: () => void
 }
 
@@ -66,15 +68,28 @@ export function PurchaseOrderForm({
   const { errors } = form.formState
   const shipToType = form.watch('shipToType')
 
-  // Elegir un proveedor ya usado completa su email y teléfono.
+  // Elegir un proveedor guardado completa su email y teléfono.
   function pickSupplier(name: string) {
     const match = suggestions?.suppliers.find(
       (supplier) => supplier.name.toLowerCase() === name.trim().toLowerCase(),
     )
     if (!match) return
-    if (!form.getValues('supplierEmail')) form.setValue('supplierEmail', match.email)
-    if (!form.getValues('supplierPhone')) form.setValue('supplierPhone', match.phone)
+    form.setValue('supplierEmail', match.email, { shouldValidate: true })
+    form.setValue('supplierPhone', match.phone)
   }
+
+  // Sin email no hay a dónde mandar el PDF: se avisa antes de guardar.
+  const submitAndSend = form.handleSubmit((values) => {
+    if (!values.supplierEmail) {
+      form.setError(
+        'supplierEmail',
+        { type: 'required', message: 'Enter the supplier email to send the purchase order' },
+        { shouldFocus: true },
+      )
+      return
+    }
+    onSubmit(values, true)
+  })
 
   function changeShipTo(type: 'WAREHOUSE' | 'CUSTOMER') {
     const next =
@@ -89,18 +104,24 @@ export function PurchaseOrderForm({
       aria-label="Purchase order"
       className="space-y-8"
       noValidate
-      onSubmit={form.handleSubmit(onSubmit)}
+      onSubmit={form.handleSubmit((values) => onSubmit(values, false))}
     >
       <section className="space-y-4">
-        <h2 className="text-base font-semibold">Supplier</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold">Supplier</h2>
+          <Link to="/admin/suppliers" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+            Manage suppliers
+          </Link>
+        </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <FormField
             id="po-supplier-name"
             label="Supplier name"
             list="po-supplier-suggestions"
             autoComplete="off"
+            placeholder="Type to pick a saved supplier"
             error={errors.supplierName?.message}
-            {...form.register('supplierName', { onBlur: (event) => pickSupplier(event.target.value) })}
+            {...form.register('supplierName', { onChange: (event) => pickSupplier(event.target.value) })}
           />
           <datalist id="po-supplier-suggestions">
             {suggestions?.suppliers.map((supplier) => (
@@ -240,8 +261,12 @@ export function PurchaseOrderForm({
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" disabled={submitting}>
-          {submitting ? 'Saving…' : submitLabel}
+        <Button type="submit" variant="outline" disabled={submitting}>
+          {submitLabel}
+        </Button>
+        <Button type="button" disabled={submitting} onClick={() => void submitAndSend()}>
+          <Send className="size-4" aria-hidden="true" />
+          {submitting ? 'Saving…' : 'Save & send'}
         </Button>
       </div>
     </form>

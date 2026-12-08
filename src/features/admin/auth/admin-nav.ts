@@ -6,6 +6,7 @@ import {
   Package,
   ShoppingBag,
   ShoppingCart,
+  Truck,
   UserCog,
   Users,
 } from 'lucide-react'
@@ -43,6 +44,7 @@ const ADMIN_NAV: { label: string; items: AdminNavItem[] }[] = [
         icon: ClipboardList,
         permission: 'purchase_orders.view',
       },
+      { to: '/admin/suppliers', label: 'Suppliers', icon: Truck, permission: 'purchase_orders.view' },
     ],
   },
   {

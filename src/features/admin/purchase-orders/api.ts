@@ -1,7 +1,7 @@
 import { apiRequest } from '@/lib/api-client'
-import type { PurchaseOrderValues, TrackingValues } from '@/lib/validators/purchase-order'
+import type { PurchaseOrderValues, SupplierValues, TrackingValues } from '@/lib/validators/purchase-order'
 
-import type { PurchaseOrder, PurchaseOrderSuggestions } from './types'
+import type { PurchaseOrder, PurchaseOrderSuggestions, Supplier } from './types'
 
 const BASE = '/admin/purchase-orders'
 
@@ -55,4 +55,26 @@ export function updatePurchaseOrderTracking(
 
 export function purchaseOrderPdfUrl(id: string): string {
   return `/api${path(id, 'pdf')}/`
+}
+
+const SUPPLIERS = '/admin/suppliers'
+
+export function listSuppliers(): Promise<Supplier[]> {
+  return apiRequest(SUPPLIERS)
+}
+
+export function createSupplier(values: SupplierValues): Promise<Supplier> {
+  return apiRequest(SUPPLIERS, { method: 'POST', body: JSON.stringify(values) })
+}
+
+export function updateSupplier(id: string, values: SupplierValues): Promise<Supplier> {
+  return apiRequest(`${SUPPLIERS}/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(values),
+  })
+}
+
+// Las órdenes ya hechas guardan su copia de los datos: no cambian.
+export function deleteSupplier(id: string): Promise<{ ok: true }> {
+  return apiRequest(`${SUPPLIERS}/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

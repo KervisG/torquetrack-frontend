@@ -42,7 +42,10 @@ export type PurchaseOrder = {
   items: PurchaseOrderItem[]
 }
 
-export type SupplierSuggestion = { name: string; email: string; phone: string }
+export type SupplierSuggestion = { name: string; email: string; phone: string; contactName: string }
+
+// Mismo contrato que `serialize_supplier` (`apps/purchasing/services/suppliers.py`).
+export type Supplier = SupplierSuggestion & { id: string }
 
 export type PurchaseOrderSuggestions = {
   suppliers: SupplierSuggestion[]

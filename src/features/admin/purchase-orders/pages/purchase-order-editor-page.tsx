@@ -14,6 +14,7 @@ import {
   createPurchaseOrder,
   getPurchaseOrder,
   getPurchaseOrderSuggestions,
+  sendPurchaseOrder,
   updatePurchaseOrder,
 } from '../api'
 import { EMPTY_ADDRESS, PurchaseOrderForm } from '../components/purchase-order-form'
@@ -107,12 +108,24 @@ export function PurchaseOrderEditorPage() {
     enabled: allowed && Boolean(orderId) && can('orders.view'),
   })
 
+  // Con `send` guarda y después manda el PDF. Si el envío falla, la orden ya
+  // quedó guardada: se abre igual y desde el detalle se reintenta con Send.
   const save = useMutation({
-    mutationFn: (values: PurchaseOrderValues) =>
-      id ? updatePurchaseOrder(id, values) : createPurchaseOrder(values),
-    onSuccess: async (po) => {
+    mutationFn: async ({ values, send }: { values: PurchaseOrderValues; send: boolean }) => {
+      const po = id ? await updatePurchaseOrder(id, values) : await createPurchaseOrder(values)
+      if (!send) return { po, sent: null }
+      try {
+        return { po: await sendPurchaseOrder(po.id), sent: { ok: true } }
+      } catch (sendError) {
+        return { po, sent: { ok: false, error: sendError } }
+      }
+    },
+    onSuccess: async ({ po, sent }) => {
       await queryClient.invalidateQueries({ queryKey: purchaseOrderKeys.all })
-      navigate(`/admin/purchase-orders/${encodeURIComponent(po.id)}`)
+      // El detalle muestra si el correo salió o por qué no.
+      navigate(`/admin/purchase-orders/${encodeURIComponent(po.id)}`, {
+        state: sent ? { sendResult: sent } : undefined,
+      })
     },
   })
 
@@ -153,7 +166,7 @@ export function PurchaseOrderEditorPage() {
           submitting={save.isPending}
           error={save.error}
           submitLabel={id ? 'Save purchase order' : 'Create purchase order'}
-          onSubmit={(values) => save.mutate(values)}
+          onSubmit={(values, send) => save.mutate({ values, send })}
           onCancel={() => navigate(back.to)}
         />
       )}

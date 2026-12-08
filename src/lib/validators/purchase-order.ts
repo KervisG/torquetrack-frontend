@@ -35,6 +35,16 @@ export const purchaseOrderSchema = z.object({
 
 export type PurchaseOrderValues = z.infer<typeof purchaseOrderSchema>
 
+// Mismas reglas que `_parse` de `apps/purchasing/services/suppliers.py`.
+export const supplierSchema = z.object({
+  name: z.string().trim().min(1, 'Enter the supplier name'),
+  email: z.union([z.literal(''), z.string().trim().email('Enter a valid email')]),
+  phone: z.string().trim(),
+  contactName: z.string().trim(),
+})
+
+export type SupplierValues = z.infer<typeof supplierSchema>
+
 export const trackingSchema = z.object({
   carrier: z.string().min(1, 'Choose a carrier'),
   trackingNumber: z

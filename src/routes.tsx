@@ -122,6 +122,7 @@ export const appRoutes = [
           { path: 'purchase-orders', ...lazyPage(() => import('@/features/admin/purchase-orders/pages/purchase-orders-page'), 'PurchaseOrdersPage') },
           { path: 'purchase-orders/new', ...lazyPage(() => import('@/features/admin/purchase-orders/pages/purchase-order-editor-page'), 'PurchaseOrderEditorPage') },
           { path: 'purchase-orders/:id', ...lazyPage(() => import('@/features/admin/purchase-orders/pages/purchase-order-detail-page'), 'PurchaseOrderDetailPage') },
+          { path: 'suppliers', ...lazyPage(() => import('@/features/admin/purchase-orders/pages/suppliers-page'), 'SuppliersPage') },
           { path: 'purchase-orders/:id/edit', ...lazyPage(() => import('@/features/admin/purchase-orders/pages/purchase-order-editor-page'), 'PurchaseOrderEditorPage') },
           { path: 'activity', ...lazyPage(() => import('@/features/admin/activity/pages/activity-page'), 'ActivityPage') },
         ],

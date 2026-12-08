@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import { FormError } from '@/components/form-error'
 import { FormField } from '@/components/form-field'
@@ -78,6 +78,9 @@ function PurchaseOrderDetail({
 }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  // Resultado de "Save & send" en el editor, si se llegó desde ahí.
+  const sendResult = (useLocation().state as { sendResult?: { ok: boolean; error?: unknown } } | null)
+    ?.sendResult
   const refresh = () => queryClient.invalidateQueries({ queryKey: purchaseOrderKeys.all })
   const send = useMutation({ mutationFn: () => sendPurchaseOrder(po.id), onSuccess: refresh })
   const status = useMutation({
@@ -179,10 +182,16 @@ function PurchaseOrderDetail({
           </Button>
         ) : null}
       </div>
-      {send.isSuccess ? (
+      {send.isSuccess || (sendResult?.ok && !send.error) ? (
         <p role="status" className="text-sm">
           Purchase order emailed to {po.supplierEmail}.
         </p>
+      ) : null}
+      {sendResult && !sendResult.ok && !send.isSuccess ? (
+        <div className="text-sm text-destructive">
+          <p role="alert">The purchase order was saved but not emailed. Use Send to supplier to try again.</p>
+          <FormError error={sendResult.error} />
+        </div>
       ) : null}
       <FormError error={error} />
 
