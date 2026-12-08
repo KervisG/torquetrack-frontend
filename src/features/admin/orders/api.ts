@@ -2,7 +2,7 @@ import type { LineItem } from '@/components/line-items-table'
 import type { DocumentTotals } from '@/features/account/portal/types'
 import { apiRequest } from '@/lib/api-client'
 import { toFulfillmentStatus, type Carrier } from '@/lib/fulfillment'
-import type { AdminOrderEditValues } from '@/lib/validators/admin-order'
+import type { AdminOrderEditValues, OrderPricesValues } from '@/lib/validators/admin-order'
 
 import {
   shippingMethodLabel,
@@ -50,10 +50,11 @@ type RawOrder = {
   internalNotes?: RawOrderNote[]
 }
 
-type RawOrderNote = Omit<OrderNote, 'at'> & { at: string }
+type RawOrderNote = Omit<OrderNote, 'at' | 'editedAt'> & { at: string; editedAt?: string }
 
 function toOrderNote(row: RawOrderNote): OrderNote {
-  return { ...row, at: new Date(row.at) }
+  const { editedAt, ...note } = row
+  return { ...note, at: new Date(row.at), ...(editedAt ? { editedAt: new Date(editedAt) } : {}) }
 }
 
 type RawRefund = Omit<OrderRefund, 'createdAt'> & { createdAt: string }
@@ -181,6 +182,18 @@ export function updateShippingMethod(
   })
 }
 
+// Processing: solo precios y números de parte. El impuesto queda fijo, el 3%
+// de crédito se recalcula y los links de pago abiertos se cancelan.
+export function editOrderPrices(
+  id: string,
+  values: OrderPricesValues,
+): Promise<{ ok: true; totals: DocumentTotals }> {
+  return apiRequest(`/admin/orders/${encodeURIComponent(id)}/prices`, {
+    method: 'PUT',
+    body: JSON.stringify(values),
+  })
+}
+
 // El backend reprecia las líneas, recalcula el impuesto y cancela los links
 // de pago abiertos: un `PENDING_PAYMENT` vuelve a `OPEN`.
 export function editOrderContents(
@@ -267,4 +280,21 @@ export async function addOrderNote(id: string, body: string): Promise<OrderNote>
     { method: 'POST', body: JSON.stringify({ body }) },
   )
   return toOrderNote(note)
+}
+
+function noteUrl(orderId: string, noteId: string): string {
+  return `/admin/orders/${encodeURIComponent(orderId)}/notes/${encodeURIComponent(noteId)}`
+}
+
+// Editar y borrar exigen `order_notes.manage`; la bitácora guarda el texto anterior.
+export async function editOrderNote(orderId: string, noteId: string, body: string): Promise<OrderNote> {
+  const { note } = await apiRequest<{ note: RawOrderNote }>(noteUrl(orderId, noteId), {
+    method: 'PATCH',
+    body: JSON.stringify({ body }),
+  })
+  return toOrderNote(note)
+}
+
+export function deleteOrderNote(orderId: string, noteId: string): Promise<{ ok: true }> {
+  return apiRequest(noteUrl(orderId, noteId), { method: 'DELETE' })
 }

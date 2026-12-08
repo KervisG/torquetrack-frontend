@@ -92,6 +92,9 @@ export type OrderNote = {
   body: string
   by: string
   at: Date
+  // Solo si un Admin la corrigió; autor y fecha originales no cambian.
+  editedBy?: string
+  editedAt?: Date
 }
 
 export type AdminOrder = {
@@ -157,6 +160,16 @@ export function canSendPaymentLink(order: AdminOrder): boolean {
 // Misma regla que `edit_admin_order`: sin cobrar, sin despachar y abierto o
 // esperando el pago. El backend la vuelve a aplicar.
 const EDITABLE_ORDER_STATUSES = ['OPEN', 'PENDING_PAYMENT']
+
+// Misma regla que `edit_admin_order_prices`: en Processing solo cambian
+// precios y números de parte, con el impuesto fijo.
+export function canEditPrices(order: AdminOrder): boolean {
+  return (
+    order.paymentStatus === 'UNPAID' &&
+    order.status === 'PROCESSING' &&
+    order.fulfillmentStatus === 'UNFULFILLED'
+  )
+}
 
 export function canEditOrder(order: AdminOrder): boolean {
   return (

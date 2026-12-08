@@ -18,6 +18,7 @@ import { DuplicateOrderButton } from '../components/duplicate-order-button'
 import { FulfillmentPanel } from '../components/fulfillment-panel'
 import { EditItemsButton } from '../components/items-editor-dialog'
 import { EditOrderButton } from '../components/order-editor-dialog'
+import { EditPricesButton } from '../components/prices-editor-dialog'
 import { OrderNotesPanel } from '../components/order-notes-panel'
 import { OrderStatusForm } from '../components/order-status-form'
 import { OrderWizard } from '../components/order-wizard'
@@ -31,6 +32,7 @@ import {
   CHARGED_PAYMENT_STATUSES,
   REFUNDABLE_PAYMENT_STATUSES,
   canEditOrder,
+  canEditPrices,
   canSendPaymentLink,
   orderCustomerLabel,
   type AdminOrder,
@@ -177,8 +179,10 @@ export function OrderDetailPage() {
                 <Section
                   title="Items"
                   action={
-                    canChangeStatus && canEditOrder(order) ? (
+                    !canChangeStatus ? null : canEditOrder(order) ? (
                       <EditItemsButton order={order} canSearchCatalog={can('products.view')} />
+                    ) : canEditPrices(order) ? (
+                      <EditPricesButton order={order} />
                     ) : null
                   }
                 >
@@ -258,6 +262,7 @@ export function OrderDetailPage() {
           orderId={order.id}
           notes={order.internalNotes}
           canAdd={canChangeStatus}
+          canManage={can('order_notes.manage')}
         />
       </Section>
     </section>

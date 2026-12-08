@@ -33,3 +33,15 @@ export const adminOrderEditSchema = z.object({
 })
 
 export type AdminOrderEditValues = z.infer<typeof adminOrderEditSchema>
+
+// Pedido en Processing: una entrada por línea existente, en el mismo orden.
+export const orderPricesSchema = z.object({
+  items: z.array(
+    z.object({
+      partNumber: z.string().trim(),
+      unitPrice: z.number({ message: 'Enter a price' }).min(0, 'Price must be 0 or more'),
+    }),
+  ),
+})
+
+export type OrderPricesValues = z.infer<typeof orderPricesSchema>
