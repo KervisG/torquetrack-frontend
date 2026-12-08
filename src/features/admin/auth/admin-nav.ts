@@ -1,4 +1,14 @@
-import { Activity, FileText, LayoutDashboard, Package, ShoppingBag, ShoppingCart, UserCog, Users } from 'lucide-react'
+import {
+  Activity,
+  ClipboardList,
+  FileText,
+  LayoutDashboard,
+  Package,
+  ShoppingBag,
+  ShoppingCart,
+  UserCog,
+  Users,
+} from 'lucide-react'
 
 import type { ShellNavGroup, ShellNavItem } from '@/components/app-shell/sidebar-nav'
 import type { SessionUser } from '@/features/account/auth/types'
@@ -23,6 +33,17 @@ const ADMIN_NAV: { label: string; items: AdminNavItem[] }[] = [
   {
     label: 'Catalog',
     items: [{ to: '/admin/products', label: 'Products', icon: Package, permission: 'products.view' }],
+  },
+  {
+    label: 'Purchasing',
+    items: [
+      {
+        to: '/admin/purchase-orders',
+        label: 'Purchase orders',
+        icon: ClipboardList,
+        permission: 'purchase_orders.view',
+      },
+    ],
   },
   {
     label: 'Administration',

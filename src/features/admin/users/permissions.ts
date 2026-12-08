@@ -22,6 +22,8 @@ export const ROLE_PERMISSIONS = [
   { code: 'cores.manage', label: 'Manage cores' },
   { code: 'returns.manage', label: 'Manage returns' },
   { code: 'order_notes.manage', label: 'Manage order notes' },
+  { code: 'purchase_orders.view', label: 'View purchase orders' },
+  { code: 'purchase_orders.manage', label: 'Manage purchase orders' },
   { code: 'customers.view', label: 'View customers' },
   { code: 'customers.edit', label: 'Edit customers' },
   { code: 'customers.delete', label: 'Delete customers' },

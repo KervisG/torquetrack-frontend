@@ -7,9 +7,11 @@ export const FULFILLMENT_STATUSES = ['UNFULFILLED', 'PREPARING', 'SHIPPED', 'DEL
 export type FulfillmentStatus = (typeof FULFILLMENT_STATUSES)[number]
 
 export const CARRIERS = [
+  { value: 'DHL', label: 'DHL' },
   { value: 'UPS', label: 'UPS' },
   { value: 'FEDEX', label: 'FedEx' },
   { value: 'USPS', label: 'USPS' },
+  { value: 'GOFO', label: 'GoFo' },
   { value: 'OTHER', label: 'Other' },
 ] as const
 

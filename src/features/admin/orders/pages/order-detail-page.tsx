@@ -7,6 +7,7 @@ import { LineItemsTable } from '@/components/line-items-table'
 import { TotalsSummary } from '@/components/totals-summary'
 import { PageHeader } from '@/components/app-shell/page-header'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { PermissionNotice } from '@/features/admin/auth/components/permission-notice'
 import { useAdminPermissions } from '@/features/admin/auth/hooks/use-admin-permissions'
 import { formatDate } from '@/lib/format-date'
@@ -109,6 +110,14 @@ export function OrderDetailPage() {
             ) : null}
             {order.quoteNumber && can('quotes.send') ? (
               <SendQuoteButton quoteNumber={order.quoteNumber} />
+            ) : null}
+            {/* La orden de compra copia las piezas y la dirección del cliente. */}
+            {can('purchase_orders.manage') ? (
+              <Button asChild variant="outline" size="sm">
+                <Link to={`/admin/purchase-orders/new?order=${encodeURIComponent(order.id)}`}>
+                  Create PO
+                </Link>
+              </Button>
             ) : null}
           </div>
         }
