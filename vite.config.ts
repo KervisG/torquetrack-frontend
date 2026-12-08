@@ -2,7 +2,15 @@ import path from 'node:path'
 
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
+
+// `API_PROXY_TARGET` (en `.env.local`) apunta el frontend local a otro
+// backend, por ejemplo producción, sin tocar el backend local. Sin prefijo
+// `VITE_`: solo lo lee este archivo y no llega al bundle.
+// Es un objeto y no una función: `vitest.config.ts` lo combina con `mergeConfig`.
+// Modo vacío: se leen `.env` y `.env.local`, que valen para cualquier modo.
+const LOCAL_API = 'http://127.0.0.1:8010'
+const apiTarget = loadEnv('', process.cwd(), '').API_PROXY_TARGET || LOCAL_API
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -55,8 +63,19 @@ export default defineConfig({
     // Docker publica Django en el host como 8010 (ver backend/docker-compose.yml).
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8010',
+        target: apiTarget,
         changeOrigin: true,
+        // Django valida `Origin` y `Referer` contra su propio dominio en cada
+        // POST: el proxy los reescribe para que un backend remoto acepte el CSRF.
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq) => {
+            proxyReq.setHeader('origin', apiTarget)
+            const referer = proxyReq.getHeader('referer')
+            if (typeof referer === 'string') {
+              proxyReq.setHeader('referer', `${apiTarget}${new URL(referer).pathname}`)
+            }
+          })
+        },
       },
     },
   },
