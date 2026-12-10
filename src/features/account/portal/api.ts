@@ -1,5 +1,5 @@
 import { apiRequest } from '@/lib/api-client'
-import { toFulfillmentStatus } from '@/lib/fulfillment'
+import { toFulfillmentStatus, toShipments, type RawShipment } from '@/lib/fulfillment'
 import type { AccountProfileValues } from '@/lib/validators/account-profile'
 
 import type { AccountOrder, AccountProfile, AccountQuote } from './types'
@@ -8,17 +8,13 @@ type RawOrder = Omit<
   AccountOrder,
   | 'createdAt'
   | 'fulfillmentStatus'
-  | 'carrier'
-  | 'trackingNumber'
-  | 'trackingUrl'
+  | 'shipments'
   | 'shippedAt'
   | 'deliveredAt'
 > & {
   createdAt: string
   fulfillmentStatus?: string
-  carrier?: string
-  trackingNumber?: string
-  trackingUrl?: string | null
+  shipments?: RawShipment[]
   shippedAt?: string | null
   deliveredAt?: string | null
 }
@@ -46,9 +42,7 @@ export async function listAccountOrders(): Promise<AccountOrder[]> {
     ...row,
     createdAt: new Date(row.createdAt),
     fulfillmentStatus: toFulfillmentStatus(row.fulfillmentStatus),
-    carrier: row.carrier ?? '',
-    trackingNumber: row.trackingNumber ?? '',
-    trackingUrl: row.trackingUrl ?? null,
+    shipments: toShipments(row.shipments),
     shippedAt: row.shippedAt ? new Date(row.shippedAt) : null,
     deliveredAt: row.deliveredAt ? new Date(row.deliveredAt) : null,
   }))

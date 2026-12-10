@@ -1,4 +1,4 @@
-import type { FulfillmentStatus } from '@/lib/fulfillment'
+import type { FulfillmentStatus, Shipment } from '@/lib/fulfillment'
 
 export type AccountProfile = {
   id: string
@@ -33,10 +33,8 @@ export type AccountOrder = {
   createdAt: Date
   totals: DocumentTotals
   fulfillmentStatus: FulfillmentStatus
-  carrier: string
-  trackingNumber: string
-  // Lo arma el backend según el transportista; `null` sin enlace público.
-  trackingUrl: string | null
+  // Un paquete por guía, cada uno con su transportista y enlace.
+  shipments: Shipment[]
   shippedAt: Date | null
   deliveredAt: Date | null
 }

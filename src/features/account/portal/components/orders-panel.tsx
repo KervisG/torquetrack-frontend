@@ -34,30 +34,32 @@ export function OrdersPanel() {
   )
 }
 
-// El enlace de seguimiento viene armado del backend; un transportista sin
-// página pública (`OTHER`) muestra solo el número de guía.
+// Un renglón por paquete. El enlace de seguimiento viene armado del backend;
+// un transportista sin página pública (`OTHER`) muestra solo el número de guía.
 function Shipment({ order }: { order: AccountOrder }) {
   const label = fulfillmentLabel(order.fulfillmentStatus)
-  if (!order.trackingNumber) return <span>{label}</span>
+  if (order.shipments.length === 0) return <span>{label}</span>
 
   return (
     <span className="block">
       <span className="block">{label}</span>
-      <span className="block text-xs text-muted-foreground">
-        {carrierLabel(order.carrier)}{' '}
-        {order.trackingUrl ? (
-          <a
-            href={order.trackingUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-4"
-          >
-            Track {order.trackingNumber}
-          </a>
-        ) : (
-          order.trackingNumber
-        )}
-      </span>
+      {order.shipments.map((shipment) => (
+        <span key={shipment.id} className="block text-xs text-muted-foreground">
+          {carrierLabel(shipment.carrier)}{' '}
+          {shipment.trackingUrl ? (
+            <a
+              href={shipment.trackingUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-4"
+            >
+              Track {shipment.trackingNumber}
+            </a>
+          ) : (
+            shipment.trackingNumber
+          )}
+        </span>
+      ))}
     </span>
   )
 }

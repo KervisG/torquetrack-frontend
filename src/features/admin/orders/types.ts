@@ -1,6 +1,6 @@
 import type { LineItem } from '@/components/line-items-table'
 import type { DocumentTotals } from '@/features/account/portal/types'
-import type { FulfillmentStatus } from '@/lib/fulfillment'
+import type { FulfillmentStatus, Shipment } from '@/lib/fulfillment'
 
 // Estados que acepta `PATCH /api/admin/orders/<id>/`. `CANCELLED` exige
 // `orders.cancel`; el resto, `orders.status`.
@@ -125,12 +125,10 @@ export type AdminOrder = {
   // reembolsos que la pasarela todavía no confirmó.
   amountRefunded: number
   refundableAmount: number
-  // Envío, separado de `status`. `trackingUrl` lo arma el backend según el
-  // transportista y es `null` para `OTHER`.
+  // Envío, separado de `status`. Cada paquete trae su guía y transportista;
+  // `shippedAt` es la fecha del primero.
   fulfillmentStatus: FulfillmentStatus
-  carrier: string
-  trackingNumber: string
-  trackingUrl: string | null
+  shipments: Shipment[]
   shippedAt: Date | null
   deliveredAt: Date | null
   internalNotes: OrderNote[]

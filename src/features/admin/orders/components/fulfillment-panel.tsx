@@ -17,7 +17,7 @@ import {
 } from '@/lib/fulfillment'
 import { shipOrderSchema, type ShipOrderValues } from '@/lib/validators/admin-fulfillment'
 
-import { updateFulfillment, type FulfillmentUpdate } from '../api'
+import { removeShipment, updateFulfillment, type FulfillmentUpdate } from '../api'
 import { adminOrderKeys } from '../query-keys'
 import { canFulfill, type AdminOrder } from '../types'
 
@@ -29,19 +29,27 @@ type FulfillmentPanelProps = {
 // Las acciones siguen el orden del backend (UNFULFILLED -> PREPARING ->
 // SHIPPED -> DELIVERED, con salto directo a SHIPPED); el backend vuelve a
 // validar cada transición y responde 409 si el pedido cambió mientras tanto.
+// Estando SHIPPED se pueden sumar paquetes (cada uno con su transportista) y
+// quitar una guía mal cargada mientras quede al menos otra.
 export function FulfillmentPanel({ order, canUpdate }: FulfillmentPanelProps) {
   const queryClient = useQueryClient()
   const [shipping, setShipping] = useState(false)
+  const refresh = () => queryClient.invalidateQueries({ queryKey: adminOrderKeys.all })
   const update = useMutation({
     mutationFn: (body: FulfillmentUpdate) => updateFulfillment(order.id, body),
     onSuccess: async () => {
       setShipping(false)
-      await queryClient.invalidateQueries({ queryKey: adminOrderKeys.all })
+      await refresh()
     },
+  })
+  const remove = useMutation({
+    mutationFn: (shipmentId: number) => removeShipment(order.id, shipmentId),
+    onSuccess: refresh,
   })
 
   const status = order.fulfillmentStatus
   const showActions = canUpdate && canFulfill(order)
+  const canRemove = showActions && status === 'SHIPPED' && order.shipments.length > 1
 
   return (
     <div className="space-y-4">
@@ -53,27 +61,6 @@ export function FulfillmentPanel({ order, canUpdate }: FulfillmentPanelProps) {
           </dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Carrier</dt>
-          <dd className="font-medium">{order.carrier ? carrierLabel(order.carrier) : '—'}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Tracking number</dt>
-          <dd className="font-medium">
-            {order.trackingUrl ? (
-              <a
-                href={order.trackingUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="underline underline-offset-4"
-              >
-                {order.trackingNumber}
-              </a>
-            ) : (
-              order.trackingNumber || '—'
-            )}
-          </dd>
-        </div>
-        <div>
           <dt className="text-muted-foreground">Shipped / delivered</dt>
           <dd className="font-medium">
             {order.shippedAt ? formatDate(order.shippedAt) : '—'}
@@ -81,6 +68,45 @@ export function FulfillmentPanel({ order, canUpdate }: FulfillmentPanelProps) {
           </dd>
         </div>
       </dl>
+      <div className="text-sm">
+        <p className="text-muted-foreground">Tracking numbers</p>
+        {order.shipments.length === 0 ? (
+          <p className="mt-1 font-medium">—</p>
+        ) : (
+          <ul className="mt-1 space-y-1">
+            {order.shipments.map((shipment) => (
+              <li key={shipment.id} className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{carrierLabel(shipment.carrier)}</span>
+                {shipment.trackingUrl ? (
+                  <a
+                    href={shipment.trackingUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-4"
+                  >
+                    {shipment.trackingNumber}
+                  </a>
+                ) : (
+                  <span>{shipment.trackingNumber}</span>
+                )}
+                <span className="text-muted-foreground">{formatDate(shipment.shippedAt)}</span>
+                {canRemove ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={remove.isPending}
+                    aria-label={`Remove tracking number ${shipment.trackingNumber}`}
+                    onClick={() => remove.mutate(shipment.id)}
+                  >
+                    Remove
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       {!canFulfill(order) && status === 'UNFULFILLED' ? (
         <p className="text-sm text-muted-foreground">
           Only paid, open orders can be fulfilled.
@@ -126,7 +152,7 @@ export function FulfillmentPanel({ order, canUpdate }: FulfillmentPanelProps) {
                   setShipping(true)
                 }}
               >
-                Correct tracking
+                Add tracking
               </Button>
             </>
           ) : null}
@@ -140,7 +166,7 @@ export function FulfillmentPanel({ order, canUpdate }: FulfillmentPanelProps) {
           onSubmit={(values) => update.mutate({ status: 'SHIPPED', ...values })}
         />
       ) : null}
-      <FormError error={update.error} />
+      <FormError error={update.error ?? remove.error} />
       {update.isSuccess ? (
         <p className="text-sm text-muted-foreground">Fulfillment updated.</p>
       ) : null}
@@ -158,9 +184,13 @@ type ShipFormProps = {
 function ShipForm({ order, pending, onCancel, onSubmit }: ShipFormProps) {
   const form = useForm<ShipOrderValues>({
     resolver: zodResolver(shipOrderSchema),
+    // Cada guía es un paquete nuevo: el formulario arranca vacío, con el
+    // transportista del último paquete como sugerencia.
     defaultValues: {
-      carrier: CARRIERS.find((option) => option.value === order.carrier)?.value ?? 'UPS',
-      trackingNumber: order.trackingNumber,
+      carrier:
+        CARRIERS.find((option) => option.value === order.shipments.at(-1)?.carrier)?.value ??
+        'UPS',
+      trackingNumber: '',
     },
   })
   const { errors } = form.formState
@@ -189,7 +219,7 @@ function ShipForm({ order, pending, onCancel, onSubmit }: ShipFormProps) {
         />
       </div>
       <p className="text-sm text-muted-foreground">
-        The customer gets an email with the carrier and tracking link.
+        The customer gets an email with this package's carrier and tracking link.
       </p>
       <div className="flex gap-2">
         <Button type="submit" disabled={pending}>

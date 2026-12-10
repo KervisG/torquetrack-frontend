@@ -1,7 +1,12 @@
 import type { LineItem } from '@/components/line-items-table'
 import type { DocumentTotals } from '@/features/account/portal/types'
 import { apiRequest } from '@/lib/api-client'
-import { toFulfillmentStatus, type Carrier } from '@/lib/fulfillment'
+import {
+  toFulfillmentStatus,
+  toShipments,
+  type Carrier,
+  type RawShipment,
+} from '@/lib/fulfillment'
 import type { AdminOrderEditValues, OrderPricesValues } from '@/lib/validators/admin-order'
 
 import {
@@ -42,9 +47,7 @@ type RawOrder = {
   amountRefunded?: number
   refundableAmount?: number
   fulfillmentStatus?: string
-  carrier?: string
-  trackingNumber?: string
-  trackingUrl?: string | null
+  shipments?: RawShipment[]
   shippedAt?: string | null
   deliveredAt?: string | null
   internalNotes?: RawOrderNote[]
@@ -154,9 +157,7 @@ function toOrder(row: RawOrder): AdminOrder {
     amountRefunded: num(row.amountRefunded),
     refundableAmount: num(row.refundableAmount),
     fulfillmentStatus: toFulfillmentStatus(row.fulfillmentStatus),
-    carrier: text(row.carrier),
-    trackingNumber: text(row.trackingNumber),
-    trackingUrl: row.trackingUrl ?? null,
+    shipments: toShipments(row.shipments),
     shippedAt: optionalDate(row.shippedAt),
     deliveredAt: optionalDate(row.deliveredAt),
     internalNotes: (row.internalNotes ?? []).map(toOrderNote),
@@ -261,8 +262,8 @@ export type FulfillmentUpdate =
   | { status: 'PREPARING' | 'DELIVERED' }
   | { status: 'SHIPPED'; carrier: Carrier; trackingNumber: string }
 
-// Enviar `SHIPPED` otra vez con otra guía la corrige y vuelve a avisar al
-// cliente; el backend guarda la fecha del primer despacho.
+// Enviar `SHIPPED` otra vez suma otro paquete con su propio transportista y
+// avisa al cliente; el backend guarda la fecha del primer despacho.
 export function updateFulfillment(
   id: string,
   body: FulfillmentUpdate,
@@ -270,6 +271,15 @@ export function updateFulfillment(
   return apiRequest<{ fulfillmentStatus: string }>(
     `/admin/orders/${encodeURIComponent(id)}/fulfillment`,
     { method: 'POST', body: JSON.stringify(body) },
+  )
+}
+
+// Quita una guía mal cargada. El backend solo lo permite estando `SHIPPED` y
+// nunca con la última: para corregir se suma la buena y se quita la mala.
+export function removeShipment(orderId: string, shipmentId: number): Promise<unknown> {
+  return apiRequest(
+    `/admin/orders/${encodeURIComponent(orderId)}/fulfillment/shipments/${shipmentId}`,
+    { method: 'DELETE' },
   )
 }
 
